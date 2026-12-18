@@ -22,6 +22,7 @@ function boot(seed) {
   w.addEventListener('error', (e) => errors.push('window error: ' + e.message));
   if (seed) for (const k in seed) w.localStorage.setItem(k, seed[k]);
   w.confirm = () => true; w.prompt = () => null; w.print = () => { w.__printed = (w.__printed || 0) + 1; };
+  { const RB = w.Blob; w.Blob = class extends RB { constructor(p, o) { super(p, o); this.parts = p; } }; }
   w.URL.createObjectURL = (b) => { w.__blob = b; return 'blob:x'; }; w.URL.revokeObjectURL = () => {};
   w.HTMLAnchorElement.prototype.click = function () { w.__downloaded = this.getAttribute('download'); };
   w.TextEncoder = TextEncoder; w.eval(engineSrc); w.eval(appSrc);
@@ -319,6 +320,55 @@ console.log('QUICK ADD (day sheet)');
   t('no console errors in quick add', () => assert.deepStrictEqual(Q.errors, []));
 }
 
+
+console.log('BACKUP REMINDER');
+{
+  const B = boot();
+  const meta = () => JSON.parse(B.w.localStorage.getItem('shiftLeavePlanner.v2.meta') || 'null');
+  const bar = () => $(B.d, '.bkbar');
+  const edit = (i) => B.w.__SLP.mutate(() => { B.S().names.push('Zed' + i); });
+  t('fresh install: no banner and no counter noise', () => { assert.ok(!bar()); });
+  t('4 edits: still quiet', () => { for (let i = 0; i < 4; i++) edit(i); assert.ok(!bar()); assert.strictEqual(meta().since, 4); });
+  t('5th edit shows the banner with the count, on every tab except Help', () => {
+    edit(4); assert.ok(bar()); assert.ok(bar().textContent.includes('5 changes and no backup yet'));
+    for (const k of ['home', 'calendar', 'leave', 'data', 'settings']) { B.w.__SLP.go(k); assert.ok(bar(), 'banner on ' + k); }
+    B.w.__SLP.go('help'); assert.ok(!bar(), 'not on help'); B.w.__SLP.go('home');
+  });
+  t('Later hides it until 5 more changes, and a reload shows it again', () => {
+    byText(B.d, '.bkbar button', 'Later').click(); assert.ok(!bar());
+    const B2 = boot({ 'shiftLeavePlanner.v2': B.w.localStorage.getItem('shiftLeavePlanner.v2'), 'shiftLeavePlanner.v2.meta': B.w.localStorage.getItem('shiftLeavePlanner.v2.meta') });
+    assert.ok($(B2.d, '.bkbar'), 'banner back after reload'); assert.deepStrictEqual(B2.errors, []);
+  });
+  t('banner button downloads a backup file named with today and clears the banner', () => {
+    B.w.__SLP.render();
+    B.w.__SLP.go('data'); B.w.__SLP.go('home'); B.w.__SLP.ui.tab = 'home'; B.w.__SLP.render();
+    edit(5); assert.ok(!bar(), 'still snoozed 1 change after Later'); for (let i = 6; i < 10; i++) edit(i); assert.ok(bar(), 'back after 5 more changes');
+    const btn = byText(B.d, '.bkbar button', 'Download backup'); assert.ok(btn, 'button present'); btn.click();
+    assert.ok(/^shift-leave-planner-backup-\d{4}-\d{2}-\d{2}\.json$/.test(B.w.__downloaded), B.w.__downloaded);
+    assert.ok(!bar()); assert.strictEqual(meta().since, 0); assert.strictEqual(meta().last, B.w.Engine.todayISO());
+  });
+  t('downloaded backup is the full state and restores cleanly', () => {
+    const txt = B.w.__blob.parts.join(''); const r = B.w.Engine.validateState(JSON.parse(txt)); assert.ok(r.ok, J(r.errors)); assert.ok(r.state.names.includes('Zed5'));
+  });
+  t('Export tab shows last backup date and change count', () => {
+    B.w.__SLP.go('data'); const tx = $(B.d, '#content').textContent;
+    assert.ok(tx.includes('Last backup: ' + B.w.Engine.todayISO()), tx.slice(0, 200));
+  });
+  t('7+ days after the last backup with any change, the banner returns even under 5 changes', () => {
+    const old = '2020-01-01';
+    const B3 = boot({ 'shiftLeavePlanner.v2.meta': J({ last: old, since: 0, first: '' }) });
+    assert.ok(!$(B3.d, '.bkbar')); B3.w.__SLP.mutate(() => { B3.S().names.push('Q'); });
+    assert.ok($(B3.d, '.bkbar') && $(B3.d, '.bkbar').textContent.includes('1 changes since your last one (' + old + ')'));
+  });
+  t('corrupt meta key is ignored without errors', () => {
+    const B4 = boot({ 'shiftLeavePlanner.v2.meta': '{not json' }); assert.deepStrictEqual(B4.errors, []); assert.ok(!$(B4.d, '.bkbar'));
+  });
+  t('banner is hidden in print and is not in the backup file', () => {
+    assert.ok(/@media print[\s\S]*\.bkbar[\s\S]*display: none/.test(fs.readFileSync(__dirname + '/../styles.css', 'utf8')));
+    assert.ok(!J(B.S()).includes('bkbar') && !('since' in B.S()));
+  });
+  t('no console errors in backup reminder', () => assert.deepStrictEqual(B.errors, []));
+}
 
 console.log('PALETTE GUARDS');
 {

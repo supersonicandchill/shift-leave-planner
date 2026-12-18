@@ -64,7 +64,17 @@
     }
     return E.defaultState();
   }
+  /* Backup reminder: counts edits since the last downloaded backup. Kept under its own key so it never touches plan data or backups. */
+  const META = KEY + '.meta';
+  let bk = { last: '', since: 0, first: '' }, bkSnooze = 0;
+  try { const m = JSON.parse(localStorage.getItem(META) || 'null'); if (m && typeof m === 'object') bk = { last: String(m.last || ''), since: Math.max(0, parseInt(m.since, 10) || 0), first: String(m.first || '') }; } catch (e) { /* none yet */ }
+  function bkSave() { try { localStorage.setItem(META, JSON.stringify(bk)); } catch (e) { /* ignore */ } }
+  function bkEdit() { bk.since++; if (!bk.first) bk.first = E.todayISO(); bkSave(); }
+  function bkDone() { bk = { last: E.todayISO(), since: 0, first: '' }; bkSnooze = 0; bkSave(); }
+  const bkDays = (iso) => iso ? Math.floor((Date.now() - new Date(iso + 'T12:00:00').getTime()) / 864e5) : 0;
+  function bkDue() { return bk.since >= 5 || (bk.since > 0 && bkDays(bk.last || bk.first) >= 7); }
   function save() {
+    bkEdit();
     try { localStorage.setItem(KEY, JSON.stringify(S)); storageOK = true; const d = new Date(); savedAt = 'Saved ' + d.getHours() + ':' + E.pad(d.getMinutes()); }
     catch (e) { storageOK = false; savedAt = ''; }
   }
@@ -96,6 +106,7 @@
     const body = { home: viewHome, calendar: viewCalendar, leave: viewLeave, data: viewData, settings: viewSettings, help: viewHelp }[ui.tab]();
     root.replaceChildren(
       h('header', { class: 'bar' }, h('h1', {}, 'Shift & Leave Planner'), h('span', { class: 'saved' }, storageOK ? savedAt : '⚠ not saving'), h('button', { class: 'helpq', 'aria-label': 'How to use', onclick: () => go('help') }, '?')),
+      bkDue() && bk.since >= bkSnooze && ui.tab !== 'help' ? h('div', { class: 'bkbar', role: 'status' }, h('span', {}, h('b', {}, 'Save a backup. '), bk.last ? bk.since + ' changes since your last one (' + bk.last + ').' : bk.since + ' changes and no backup yet.'), h('span', { class: 'row' }, h('button', { class: 'btn sm pri', onclick: backupNow }, 'Download backup'), h('button', { class: 'btn sm ghost', onclick: () => { bkSnooze = bk.since + 5; render(); } }, 'Later'))) : null,
       h('main', { id: 'content' }, body),
       h('nav', { class: 'tabs' }, TABS.map(([k, ic, lb]) => h('button', { class: ui.tab === k ? 'on' : '', onclick: () => go(k) }, h('span', { class: 'ic' }, ic), lb)))
     );
@@ -653,6 +664,7 @@
   }
 
   /* ---------- Export / print / backup ---------- */
+  function backupNow() { download('shift-leave-planner-backup-' + E.todayISO() + '.json', 'application/json', JSON.stringify(S, null, 2)); bkDone(); toast('Backup downloaded'); render(); }
   function download(name, mime, text) {
     const blob = new Blob([text], { type: mime }), url = URL.createObjectURL(blob), a = h('a', { href: url, download: name });
     document.body.append(a); a.click(); setTimeout(() => { a.remove(); URL.revokeObjectURL(url); }, 1500);
@@ -682,7 +694,7 @@
         const r = E.validateState(obj);
         if (!r.ok) { ui.msg.restore = { bad: r.errors.slice(0, 8) }; render(); return; }
         if (!confirm('Replace ALL current data with this backup (' + r.state.entries.length + ' entries)? This cannot be undone.')) return;
-        S = r.state; ver++; cache = {}; ui.msg.restore = { good: 'Backup restored.' }; save(); render();
+        S = r.state; ver++; cache = {}; ui.msg.restore = { good: 'Backup restored.' }; save(); bkDone(); render();
       };
       rd.readAsText(f);
     } });
@@ -703,7 +715,8 @@
         h('div', { class: 'hint' }, 'Prints in black and white, landscape for calendars. Blank sheets have empty lines to write names in by hand. On iPhone use Share → Print.')),
       h('div', { class: 'card' }, h('h2', {}, 'Backup and restore'),
         h('div', { class: 'hint' }, 'Everything is saved automatically on this device. A JSON backup is your safety net and your snapshot of a plan: your browser can clear site data. Download one after big changes.'),
-        h('div', { class: 'row' }, h('button', { class: 'btn pri grow', onclick: () => download('shift-leave-planner-backup-' + today + '.json', 'application/json', JSON.stringify(S, null, 2)) }, 'Download backup'), h('button', { class: 'btn grow', onclick: () => fileIn.click() }, 'Restore from backup'), fileIn),
+        h('div', { class: bkDue() ? 'warn' : 'hint' }, bk.last ? 'Last backup: ' + bk.last + ' · ' + bk.since + ' change' + (bk.since === 1 ? '' : 's') + ' since.' : 'No backup downloaded yet' + (bk.since ? ' · ' + bk.since + ' changes so far.' : '.')),
+        h('div', { class: 'row' }, h('button', { class: 'btn pri grow', onclick: backupNow }, 'Download backup'), h('button', { class: 'btn grow', onclick: () => fileIn.click() }, 'Restore from backup'), fileIn),
         msg && msg.bad ? h('div', { class: 'err' }, h('b', {}, 'Restore failed, nothing was changed:'), h('ul', {}, msg.bad.map((m) => h('li', {}, m)))) : null,
         msg && msg.good ? h('div', { class: 'okbox' }, msg.good) : null,
         h('button', { class: 'btn dng', style: 'margin-top:12px', onclick: () => { if (confirm('Erase ALL entries, names, settings and balances on this device? Download a backup first. This cannot be undone.') && confirm('Really erase everything?')) { S = E.defaultState(); ver++; cache = {}; ui.msg = {}; save(); go('home'); toast('Reset to defaults'); } } }, 'Reset everything')));

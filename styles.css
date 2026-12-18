@@ -54,6 +54,8 @@ label.f > span { display: block; font-size: 13px; color: var(--mut); margin-bott
 .kv:last-child { border-bottom: 0; }
 .kv b { font-variant-numeric: tabular-nums; }
 .big { font-size: 30px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.bkbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; background: var(--white); color: var(--ink); border-bottom: 1px solid var(--line); border-left: 4px solid var(--amber); padding: 8px 12px; font-size: 14px; }
+.bkbar .row { gap: 6px; }
 .warn { background: var(--panel2); border: 1px solid var(--line); border-left: 4px solid var(--amber); border-radius: 10px; padding: 10px; margin-bottom: 12px; font-size: 14px; }
 .err { background: rgba(192,57,43,.08); color: var(--ink); border: 1px solid var(--bad); border-radius: 10px; padding: 10px; margin: 8px 0; font-size: 14px; }
 .okbox { background: rgba(61,122,111,.12); border: 1px solid var(--ok); border-radius: 10px; padding: 10px; margin: 8px 0; font-size: 14px; }
@@ -144,7 +146,7 @@ code.k { background: var(--panel2); padding: 1px 6px; border-radius: 5px; }
 /* print */
 @media print {
   html, body { background: #fff !important; color: #000 !important; height: auto; }
-  #app, .sheet-back, .toast { display: none !important; }
+  #app, .bkbar, .sheet-back, .toast { display: none !important; }
   #printRoot { display: block !important; color: #000; font: 11pt/1.25 Arial, Helvetica, sans-serif; }
   .p-year { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
   .p-mon { border: 1px solid #000; padding: 3px; break-inside: avoid; }
