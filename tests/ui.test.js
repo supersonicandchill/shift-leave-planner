@@ -319,6 +319,28 @@ console.log('QUICK ADD (day sheet)');
   t('no console errors in quick add', () => assert.deepStrictEqual(Q.errors, []));
 }
 
+
+console.log('PALETTE GUARDS');
+{
+  const fs2 = require('fs'), path2 = require('path');
+  const css = fs2.readFileSync(path2.join(__dirname, '..', 'styles.css'), 'utf8'), html = fs2.readFileSync(path2.join(__dirname, '..', 'index.html'), 'utf8');
+  t('light-only: meta tag, html color-scheme, and !important cream backgrounds on html and body', () => {
+    assert.ok(/<meta name="color-scheme" content="light only">/.test(html));
+    assert.ok(/html \{ color-scheme: light only; background: #F5F4EF !important; \}/.test(css));
+    assert.ok(/body \{ background: #F5F4EF !important;/.test(css));
+  });
+  t('palette: the six exact hex values are defined on :root and the old dark theme is gone', () => {
+    const root = css.slice(css.indexOf(':root {'), css.indexOf('}', css.indexOf(':root {')));
+    for (const v of ['#F5F4EF', '#2B3A52', '#D4860B', '#3D7A6F', '#C0392B', '#1A1A2E']) assert.ok(root.includes(v), v + ' on :root');
+    for (const old of ['#0f1724', '#18233a', '#202f4d', '#f2b134', '#ff6b6b', '#3ccfa8']) assert.ok(!css.toLowerCase().includes(old) && !fs2.readFileSync(path2.join(__dirname, '..', 'app.js'), 'utf8').toLowerCase().includes(old), 'old color ' + old + ' removed');
+  });
+  t('no external fonts, stylesheets or CDN links', () => assert.ok(!/https?:\/\//.test(css) && !/<link[^>]+https?:/.test(html) && !/@import|@font-face/.test(css)));
+  t('print stylesheet has no colored or solid fills', () => {
+    const pr = css.split('@media print').slice(1).join(' ');
+    assert.ok(!/background:\s*#(?!fff\b)/i.test(pr.replace(/background: transparent/g, '')), 'no solid background fills in print rules');
+  });
+}
+
 console.log('PRIORITY PLAN UI');
 {
   const P = boot();

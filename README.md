@@ -16,7 +16,7 @@ Open the page, then use the **?** buttons (Calendar filters) and the **Help** ta
 
 ## Run locally
     npm install
-    npm test          # 66 engine + 52 UI tests
+    npm test          # 66 engine + 56 UI tests
 Open index.html in a browser (no build step).
 
 ## Things to confirm (not in the CBA text)
@@ -29,3 +29,6 @@ Open index.html in a browser (no build step).
 - ICS output follows RFC 5545 but was not tested in Apple/Google Calendar here.
 - Print checked via Chromium PDF only, not on a physical printer or iOS Safari.
 - Data is per browser/device; use JSON backup to move it.
+
+## Colors
+Light theme from one palette defined on `:root` in `styles.css`: cream #F5F4EF page, navy #2B3A52 headers/nav/primary buttons, teal #3D7A6F secondary buttons and section markers, amber #D4860B accent (today ring, tab underline), red #C0392B warnings and destructive actions only, near-black #1A1A2E text. Light-only on iOS (meta tag + `!important` backgrounds). Print stays black on white with no fills.

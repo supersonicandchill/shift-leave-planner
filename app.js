@@ -529,9 +529,9 @@
     const X = (x) => 30 + (x / span) * (W - 40), Y = (v) => 10 + (1 - (v - mn) / (mx - mn || 1)) * (Hh - 30);
     const svg = document.createElementNS(ns, 'svg'); svg.setAttribute('viewBox', '0 0 ' + W + ' ' + Hh); svg.setAttribute('class', 'chart'); svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', 'Projected balance through ' + year);
     const mk = (t, a) => { const e = document.createElementNS(ns, t); for (const k in a) e.setAttribute(k, a[k]); return e; };
-    svg.append(mk('line', { x1: 30, x2: W - 10, y1: Y(0), y2: Y(0), stroke: mn < 0 ? '#ff6b6b' : '#31426a', 'stroke-width': 1 }));
-    svg.append(mk('polyline', { points: pts.map((p) => X(p[0]).toFixed(1) + ',' + Y(p[1]).toFixed(1)).join(' '), fill: 'none', stroke: '#f2b134', 'stroke-width': 2 }));
-    const tx = (x, y, t) => { const e = mk('text', { x, y, fill: '#b4bfd6', 'font-size': 11 }); e.textContent = t; return e; };
+    svg.append(mk('line', { x1: 30, x2: W - 10, y1: Y(0), y2: Y(0), style: 'stroke:' + (mn < 0 ? 'var(--bad)' : 'var(--line)'), 'stroke-width': 1 }));
+    svg.append(mk('polyline', { points: pts.map((p) => X(p[0]).toFixed(1) + ',' + Y(p[1]).toFixed(1)).join(' '), fill: 'none', style: 'stroke:var(--navy)', 'stroke-width': 2 }));
+    const tx = (x, y, t) => { const e = mk('text', { x, y, style: 'fill:var(--mut)', 'font-size': 11 }); e.textContent = t; return e; };
     svg.append(tx(2, Y(mx) + 4, fmtH(mx)), tx(2, Y(mn) + 4, fmtH(mn)), tx(30, Hh - 4, 'Jan'), tx(W - 40, Hh - 4, 'Dec'));
     return svg;
   }
