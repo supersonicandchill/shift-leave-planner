@@ -240,6 +240,49 @@
       Array.from({ length: Math.max(0, n - u[half].length) }, () => h('div', { class: 'nm free' }, '—')));
     return h('div', { class: 'halves' }, col('F', 'First 12'), col('S', 'Second 12'));
   }
+  /* ---------- One-step quick add (day sheet): name + Whole/First/Second + Enter ---------- */
+  const QA_TYPES = ['vacation', 'edo', 'sick', 'personal', 'other'];
+  const QA_LABEL = { vacation: 'Vacation', edo: 'EDO', sick: 'Sick', personal: 'Personal', other: 'Other' };
+  const qaPref = { half: 'W', type: 'vacation' }; // session only: always starts on Whole 24 / Vacation
+  let qaInput = null, qaDraft = '', qaKey = '';
+  function quickAdd(date, calId) {
+    if (qaKey !== date + '|' + calId) { qaKey = date + '|' + calId; qaDraft = ''; }
+    const st = { who: qaDraft }, err = h('div');
+    const fr = E.freeSpots(S.entries, calId, date, spots());
+    const bad = (m) => err.replaceChildren(h('div', { class: 'err' }, m));
+    const input = h('input', { type: 'text', class: 'qa-name', list: 'nameList', placeholder: 'Name, then Enter', maxlength: '60', autocomplete: 'off', autocapitalize: 'words', enterkeyhint: 'done',
+      value: qaDraft, oninput: (ev) => { st.who = qaDraft = ev.target.value; }, onkeydown: (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); go(); } } });
+    qaInput = input;
+    function go() {
+      const raw = input.value.trim();
+      if (!raw) return bad('Type a name, or tap Me.');
+      const whoName = normWho(raw), type = qaPref.type, half = qaPref.half, Tt = T[type];
+      const cand = { id: newId(), cal: calId, date, type, who: whoName, half, hours: Tt.deduct && !whoName ? E.hoursFor(half) : E.hoursFor(half), status: whoName ? '' : 'tentative', rank: 0, title: '', note: '' };
+      const r = E.checkPlace(S.entries, cand, spots());
+      if (!r.ok) {
+        if (r.dup) return bad((whoName || 'You') + ' already has time off on this date that overlaps. Open that entry to edit it.');
+        return bad(r.full.map((k) => E.HALVES[k] + ' is full (' + r.use[k].map((x) => who(x)).join(', ') + ')').join(' · ') + '. Pick another time.');
+      }
+      const before = snap();
+      mutate(() => { S.entries = S.entries.concat([cand]); if (whoName) E.addName(S.names, whoName); S.ui.last = { type, who: whoName, half }; });
+      const fl = !whoName ? flagMap()[cand.id] : null;
+      qaDraft = '';
+      closeSheet();
+      toast((whoName || 'Me') + ' · ' + E.HALVES[half] + ' · ' + fmtDate(date, 'short') + ' added' + (fl && fl.shortfall > 0 ? ' ⚠ short ' + fmtH(fl.shortfall) + ' h' : ''), () => restore(before));
+    }
+    const recent = []; for (let i = S.entries.length - 1; i >= 0 && recent.length < 6; i--) { const n = S.entries[i].who; if (n && !recent.includes(n)) recent.push(n); }
+    const pick = (label, val) => h('button', { class: 'opt qa-chip', onclick: () => { input.value = val; st.who = qaDraft = val; input.focus(); } }, label);
+    const half = (k, label, left) => h('button', { class: 'opt' + (qaPref.half === k ? ' on' : ''), disabled: left <= 0, onclick: () => { qaPref.half = k; redrawSheet(); } }, h('b', {}, label), h('small', { class: 'left' }, left + ' left'));
+    if (qaPref.half !== 'W' && (qaPref.half === 'F' ? fr.F : fr.S) <= 0) qaPref.half = Math.min(fr.F, fr.S) > 0 ? 'W' : (fr.F > 0 ? 'F' : 'S');
+    if (qaPref.half === 'W' && Math.min(fr.F, fr.S) <= 0) qaPref.half = fr.F > 0 ? 'F' : 'S';
+    return h('div', { class: 'qa' },
+      h('div', { class: 'row' }, h('div', { class: 'grow' }, input), h('button', { class: 'btn pri qa-go', onclick: go }, 'Add')),
+      h('div', { class: 'opts three' }, half('W', 'Whole 24', Math.min(fr.F, fr.S)), half('F', 'First 12', fr.F), half('S', 'Second 12', fr.S)),
+      h('div', { class: 'opts five' }, QA_TYPES.map((k) => h('button', { class: 'opt sm' + (qaPref.type === k ? ' on' : ''), onclick: () => { qaPref.type = k; redrawSheet(); } }, QA_LABEL[k]))),
+      h('div', { class: 'opts' }, pick('Me', 'Me'), recent.map((n) => pick(n, n))),
+      h('datalist', { id: 'nameList' }, S.names.map((n) => h('option', { value: n }))),
+      err);
+  }
   function drawDay(b, date) {
     const es = dateEntries(date), cl = E.dutyCals(date, S), leap = E.isFeb29(date);
     put(b, flash ? h('div', { class: flash.startsWith('⚠') ? 'err' : 'okbox' }, flash) : null);
@@ -248,9 +291,10 @@
       const mineHere = es.filter((e) => e.cal === id);
       put(b, h('div', { class: 'card' },
         h('div', { class: 'row sp' }, h('span', { class: 'uchip ' + colorCls(id) }, calTitle(id) + ' on duty'), E.calInfo(date, E.calById(S, id), S).forced ? h('span', { class: 'uchip ovr' }, 'OVERRIDE') : null),
+        (() => { const fr = E.freeSpots(S.entries, id, date, spots()); return fr.F > 0 || fr.S > 0 ? quickAdd(date, id) : h('div', { class: 'err' }, 'This day is full.'); })(),
         halfLists(es, id, date),
         mineHere.map((e) => entryRow(e)),
-        h('button', { class: 'btn pri', style: 'width:100%;margin-top:8px', onclick: () => showForm({ date, cal: id, back: 'day' }) }, '+ Add'),
+        h('button', { class: 'btn', style: 'width:100%;margin-top:8px', onclick: () => showForm({ date, cal: id, back: 'day' }) }, '+ More options'),
         E.calInfo(date, E.calById(S, id), S).forced ? h('button', { class: 'btn sm', style: 'margin-top:8px', onclick: () => mutate(() => { delete S.overrides[id][date]; }) }, 'Restore calculated schedule') : null));
     }
     if (!leap && !cl.length) put(b, h('div', { class: 'hint' }, 'No calendar works this date.'));
@@ -259,6 +303,7 @@
     put(b, h('div', { class: 'row', style: 'margin:8px 0' }, h('button', { class: 'btn sm', onclick: () => showForm({ date, cal: '', back: 'day', type: 'note' }) }, '+ Add a note')));
     if (!leap) put(b, overrideControl(date));
     if (E.dayNum(date) >= E.dayNum(S.settings.baselineDate)) put(b, stmtBox('vac', date), stmtBox('sick', date));
+    if (qaInput && qaInput.isConnected) qaInput.focus();
   }
   function overrideControl(date) {
     const sel = h('select', {}, cals().map((c) => h('option', { value: c.id }, c.title)));

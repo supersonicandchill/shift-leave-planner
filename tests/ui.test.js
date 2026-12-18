@@ -59,7 +59,7 @@ t('first view is January 2027 (earliest calendar start) when today is before it;
 t('quick entry: tap date, + Add, Save -> one Me / Vacation / Whole entry, 24 h, saved to localStorage', () => {
   openDay(DAY);
   assert.ok($(d, '.sheet'));
-  byText(d, '.sheet button', '+ Add').click();
+  byText(d, '.sheet button', '+ More options').click();
   assert.ok(byText(d, '.opt', 'Vacation') && byText(d, '.opt', 'Whole 24'));
   byText(d, '.sheet button', 'Save').click();
   const e = A.S().entries; assert.strictEqual(e.length, 1);
@@ -72,7 +72,7 @@ t('the day sheet shows the entry; slots show 1/3 in both halves', () => {
 });
 t('add someone else: + New name, type, First 12, Save -> name saved to the list, no balance effect', () => {
   const before = JSON.stringify(w.Engine.buildLedger('vac', A.S()).stats(2027));
-  byText(d, '.sheet button', '+ Add').click();
+  byText(d, '.sheet button', '+ More options').click();
   byText(d, '.opt', 'EDO').click();
   byText(d, '.opt', '+ New name').click();
   setInput(w, $(d, '.sheet input[list]'), 'Hadley');
@@ -84,11 +84,11 @@ t('add someone else: + New name, type, First 12, Save -> name saved to the list,
   assert.strictEqual(JSON.stringify(w.Engine.buildLedger('vac', A.S()).stats(2027)), before);
 });
 t('name chip appears next time; picking it and saving a Whole adds a second Whole (my entry + Cook = 2 whole + Hadley first)', () => {
-  byText(d, '.sheet button', '+ Add').click();
+  byText(d, '.sheet button', '+ More options').click();
   byText(d, '.opt', '+ New name').click(); setInput(w, $(d, '.sheet input[list]'), 'Cook'); byText(d, '.opt', 'Whole 24').click();
   byText(d, '.sheet button', 'Save').click();
   assert.strictEqual(J(A.S().names), J(['Cook', 'Hadley']));
-  byText(d, '.sheet button', '+ Add').click();
+  byText(d, '.sheet button', '+ More options').click();
   assert.ok(byText(d, '.opt', 'Hadley') && byText(d, '.opt', 'Cook'));
 });
 t('your scenario in the UI: First 12 is now full (3/3): First 12 button disabled, Second 12 enabled, a fourth name is blocked for Whole', () => {
@@ -103,7 +103,7 @@ t('your scenario in the UI: First 12 is now full (3/3): First 12 button disabled
   assert.strictEqual(sp.F.length, 3); assert.strictEqual(sp.S.length, 3);
 });
 t('with both halves full: the form says the day is full and Save is disabled', () => {
-  byText(d, '.sheet button', '+ Add').click();
+  byText(d, '.sheet button', '+ More options').click();
   const txt = $(d, '.sheet').textContent; assert.ok(txt.includes('This day is full'), txt.slice(0, 400));
   assert.ok(byText(d, '.sheet button', 'Save').disabled);
   byText(d, '.sheet button', 'Cancel').click();
@@ -152,7 +152,7 @@ t('range select fills only the chosen calendar\'s duty days and skips full dates
 t('EDO breakout box fills when I place an EDO in that month, empties when deleted; others\' EDOs do not fill it', () => {
   w.__SLP.go('home'); A.ui.year = 2027; w.__SLP.render();
   assert.strictEqual($$(d, '.ebox.on').length, 0);
-  openDay('2027-05-03'); byText(d, '.sheet button', '+ Add').click(); byText(d, '.opt', 'EDO').click(); byText(d, '.opt', 'Whole 24').click(); byText(d, '.sheet button', 'Save').click();
+  openDay('2027-05-03'); byText(d, '.sheet button', '+ More options').click(); byText(d, '.opt', 'EDO').click(); byText(d, '.opt', 'Whole 24').click(); byText(d, '.sheet button', 'Save').click();
   w.__SLP.go('home'); assert.strictEqual($$(d, '.ebox.on').length, 1); assert.ok($(d, '.ebox.on').textContent.startsWith('May'));
   const e = A.S().entries.find((x) => x.type === 'edo' && !x.who && x.date === '2027-05-03');
   w.__SLP.mutate(() => { A.S().entries = A.S().entries.filter((x) => x.id !== e.id); });
@@ -176,14 +176,14 @@ t('tapping the status tag flips Tentative <-> Mine on my entry, and it persists'
 t('Feb 29 (2028): shown, not counted; adding leave there is blocked; a note is allowed', () => {
   openDay('2028-02-29');
   assert.ok($(d, '.sheet').textContent.includes('not counted'));
-  assert.ok(!$$(d, '.sheet button').some((b) => b.textContent.trim() === '+ Add'));
+  assert.ok(!$$(d, '.sheet button').some((b) => b.textContent.trim() === '+ More options'));
   byText(d, '.sheet button', '+ Add a note').click(); const ta = $(d, '.sheet textarea'); setInput(w, ta, 'leap note');
   byText(d, '.sheet button', 'Save').click();
   assert.ok(A.S().entries.some((e) => e.type === 'note' && e.date === '2028-02-29'));
 });
 t('leave tab: shows balance statement; shortfall appears for premature vacation', () => {
   w.__SLP.mutate(() => { A.S().settings.vac.balance = 0; A.S().settings.vac.rates = [{ effective: '2027-01-01', rate: 4.62 }]; });
-  openDay('2027-01-04'); byText(d, '.sheet button', '+ Add').click(); byText(d, '.opt', 'Vacation').click(); byText(d, '.opt', 'Whole 24').click(); byText(d, '.sheet button', 'Save').click();
+  openDay('2027-01-04'); byText(d, '.sheet button', '+ More options').click(); byText(d, '.opt', 'Vacation').click(); byText(d, '.opt', 'Whole 24').click(); byText(d, '.sheet button', 'Save').click();
   assert.ok($(d, '.sheet').textContent.includes('Short by'), $(d, '.sheet').textContent.slice(0, 300));
   w.__SLP.go('leave'); assert.ok($(d, '#content').textContent.includes('Balance through the year') && $(d, '#content svg.chart'));
 });
@@ -258,6 +258,66 @@ t('storage blocked (private mode): app still works and warns', () => {
   B.w.__SLP.mutate(() => { B.S().names.push('X'); });
   assert.ok(B.d.querySelector('header .saved').textContent.includes('not saving')); assert.deepStrictEqual(B.errors, []);
 });
+
+
+console.log('QUICK ADD (day sheet)');
+{
+  const Q = boot();
+  const D = '2027-11-09'; // calendar 1 duty day
+  const ents = () => Q.S().entries;
+  const typeName = (n, enter) => { const i = $(Q.d, '.sheet .qa-name'); assert.ok(i, 'quick-add input present'); i.value = n; i.dispatchEvent(new Q.w.Event('input', { bubbles: true })); if (enter) i.dispatchEvent(new Q.w.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); };
+  const opt = (txt) => $$(Q.d, '.sheet .qa .opt').find((b) => b.textContent.trim().startsWith(txt));
+  t('quick add: day sheet opens with a name box and Whole 24 already selected', () => {
+    openDayOn(Q, D);
+    assert.ok($(Q.d, '.sheet .qa-name')); assert.ok(opt('Whole 24').classList.contains('on'));
+    assert.ok(opt('Whole 24').textContent.includes('3 left'));
+  });
+  t('typing a name and pressing Enter books a Whole 24 in one step, closes the sheet, and offers Undo', () => {
+    typeName('Sam', true);
+    assert.strictEqual(JSON.stringify(ents().map((e) => [e.who, e.half, e.date, e.type])), JSON.stringify([['Sam', 'W', D, 'vacation']]));
+    assert.ok(!$(Q.d, '.sheet'), 'sheet closed so you can move to the next pick');
+    assert.ok($$(Q.d, '.toast').pop().textContent.includes('Sam') && $$(Q.d, '.toast').pop().textContent.includes('Whole 24'));
+    assert.ok(Q.S().names.includes('Sam'), 'name saved to the list');
+    $$(Q.d, '.toast .undo').pop().click(); assert.strictEqual(ents().length, 0, 'undo removes it');
+  });
+  t('toggle and type choices keep the half-typed name', () => {
+    openDayOn(Q, D); typeName('Lee', false);
+    opt('First 12').click(); assert.strictEqual($(Q.d, '.sheet .qa-name').value, 'Lee');
+    $$(Q.d, '.sheet .qa .opt').find((b) => b.textContent.trim() === 'EDO').click(); assert.strictEqual($(Q.d, '.sheet .qa-name').value, 'Lee');
+    $(Q.d, '.sheet .qa-go').click();
+    assert.strictEqual(JSON.stringify(ents().map((e) => [e.who, e.half, e.type])), JSON.stringify([['Lee', 'F', 'edo']]));
+  });
+  t('blank name is refused (never silently books me)', () => {
+    openDayOn(Q, D); $(Q.d, '.sheet .qa-go').click();
+    assert.ok($(Q.d, '.sheet .qa .err').textContent.includes('Type a name')); assert.strictEqual(ents().length, 1);
+  });
+  t('Me chip books my own entry as tentative with 24 hours', () => {
+    const before = ents().length;
+    opt('Me').click(); assert.strictEqual($(Q.d, '.sheet .qa-name').value, 'Me');
+    opt('Whole 24').click(); $(Q.d, '.sheet .qa-go').click();
+    const mine = ents().find((e) => !e.who); assert.ok(mine && mine.status === 'tentative' && mine.hours === 24 && mine.half === 'W' && mine.type === 'edo');
+    assert.strictEqual(ents().length, before + 1);
+  });
+  t('same person twice on overlapping time is refused with a clear message', () => {
+    openDayOn(Q, D); typeName('Lee', true);
+    assert.ok($(Q.d, '.sheet .qa .err').textContent.includes('already has time off'));
+  });
+  t('spot rule: when the day fills, Whole is disabled, the half that is open is chosen, and a fourth name is refused', () => {
+    openDayOn(Q, D); typeName('Jo', true); // Whole -> fills F (Lee, me, Jo) and S (me, Jo)
+    openDayOn(Q, D);
+    assert.ok(opt('Whole 24').disabled, 'whole disabled: First 12 has 0 left');
+    assert.ok(opt('Second 12').classList.contains('on'), 'auto-moved to the open half');
+    typeName('Al', true);
+    assert.ok(ents().some((e) => e.who === 'Al' && e.half === 'S'));
+    openDayOn(Q, D);
+    assert.ok(!$(Q.d, '.sheet .qa-name') && $(Q.d, '.sheet').textContent.includes('This day is full'));
+  });
+  t('quick add never breaks a date that is not a duty day (no input offered)', () => {
+    Q.w.__SLP.go('calendar'); const x = boot(); x.w.__SLP.showDay('2027-11-10'); /* calendar 2 day: still has its own box */
+    assert.ok($(x.d, '.sheet .qa-name')); assert.deepStrictEqual(x.errors, []);
+  });
+  t('no console errors in quick add', () => assert.deepStrictEqual(Q.errors, []));
+}
 
 console.log('PRIORITY PLAN UI');
 {

@@ -8,6 +8,7 @@ A 24/48 shift calendar and leave tracker. Plain HTML, CSS and JavaScript. No bac
 Open the page, then use the **?** buttons (Calendar filters) and the **Help** tab. Quick version:
 1. Settings: title each calendar and set its start date (defaults 1/2/3 Unit = Jan 1/2/3 2027). Each works every 3rd day; Feb 29 is shown but never counted, and the cycle resumes Mar 1.
 2. Year view shows all 12 months full size: dots are taken spots (top row First 12, bottom row Second 12, red = full), chips at the top jump to a month, tap any day to open or add.
+3. **Fast entry (day sheet):** tap a date, type a name, press Enter. Whole 24 is the default (First 12 / Second 12 are one tap away), the type defaults to Vacation, and the sheet closes with an Undo. Tap **Me** to book yourself. **+ More options** opens the full form (status, hours, notes, date ranges).
 3. Pick your calendar ("Only my calendar"), tap a date, choose what / who / First 12, Second 12 or Whole 24.
 4. Max 3 people off per half-day. Full halves are disabled before you can pick them.
 5. **My plan** (top of the Leave tab): your tentative vacation, personal and EDO picks in priority order (↑ ↓ to reorder, any month of the year). **Got it** marks a day as yours; **Taken** strikes it out when someone else gets it first. Taken days stop counting toward your hours and free the spot so you can enter who took it. **Restore** brings one back if the day still has room.
@@ -15,7 +16,7 @@ Open the page, then use the **?** buttons (Calendar filters) and the **Help** ta
 
 ## Run locally
     npm install
-    npm test          # 66 engine + 43 UI tests
+    npm test          # 66 engine + 52 UI tests
 Open index.html in a browser (no build step).
 
 ## Things to confirm (not in the CBA text)

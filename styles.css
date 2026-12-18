@@ -240,3 +240,17 @@ code.k { background: #0c1322; padding: 1px 6px; border-radius: 5px; }
 .jump .chip { flex: 0 0 auto; min-width: 46px; text-align: center; }
 .cell .dots ~ .badges { bottom: 24px; }
 .cell { min-height: 62px; }
+
+/* one-step quick add on the day sheet */
+.qa { margin-top: 10px; }
+.qa .qa-name { width: 100%; font-size: 18px; padding: 12px; }
+.qa .qa-go { min-width: 84px; font-size: 17px; }
+.qa .opts { margin-top: 8px; }
+.qa .opt.sm { padding: 8px 10px; font-size: 14px; }
+.qa .qa-chip { padding: 8px 12px; font-size: 15px; }
+.qa .opts.three .opt { display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.15; }
+.qa .opt .left { font-size: 12px; opacity: .8; font-weight: 500; }
+.qa .opts.five { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.qa .opts.five .opt { padding: 8px 2px; font-size: 13px; min-width: 0; }
+.qa { margin: 8px 0 10px; }
+.qa .opts.five .opt { font-size: 12px; padding: 9px 0; white-space: nowrap; }
