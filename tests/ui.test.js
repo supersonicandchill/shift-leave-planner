@@ -113,9 +113,9 @@ t('a hand-forced fourth Whole entry is rejected by the engine check (defence in 
   const r = w.Engine.checkPlace(A.S().entries, { id: 'zz', cal: 'c1', date: DAY, type: 'vacation', who: 'Z', half: 'W' }, 3);
   assert.ok(!r.ok);
 });
-t('cell shows red full-state and dots', () => {
+t('cell shows red full-state and three name rows', () => {
   w.__SLP.render();
-  const cell = $$(d, '.cell.fullh'); assert.ok(cell.length >= 1); assert.ok($$(d, '.dr.full').length >= 2);
+  const cell = $$(d, '.cell.fullh'); assert.ok(cell.length >= 1); assert.ok($$(cell[0], '.nr').length >= 3); assert.ok($$(cell[0], '.nm:not(.empty)').length >= 3);
 });
 t('Full days filter keeps only the full date(s)', () => {
   byText(d, '.chip', 'Full days').click();
@@ -321,6 +321,46 @@ console.log('QUICK ADD (day sheet)');
 }
 
 
+console.log('NAME ROWS ON THE CALENDAR');
+{
+  const N = boot(); const nmk = (id, date, who, half, extra) => Object.assign({ id, cal: 'c1', date, type: 'vacation', who, half, hours: 24, status: who ? '' : 'tentative', rank: 0, title: '', note: '' }, extra || {});
+  const calId = N.S().settings.calendars[0].id;
+  const D1 = '2027-05-19', D2 = '2027-06-06', D3 = '2027-07-15';
+  const cellOf = (date) => { N.ui.year = +date.slice(0, 4); N.ui.month = +date.slice(5, 7); N.ui.mode = 'month'; N.w.__SLP.go('calendar'); N.w.__SLP.render(); const p = N.w.Engine.parse(date); const lab = new N.w.Date(Date.UTC(p.y, p.m - 1, p.d)).toLocaleDateString('en-US', { timeZone: 'UTC', weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }); return $$(N.d, '.cell').find((e) => e.getAttribute('aria-label') === lab); };
+  N.w.__SLP.mutate(() => {
+    const E2 = N.S().entries;
+    E2.push(nmk('a1', D1, '', 'W', { cal: calId }));                  // me, whole
+    E2.push(nmk('a2', D1, 'Lee', 'S', { cal: calId }));               // second 12 only
+    E2.push(nmk('b1', D2, 'Ann', 'F', { cal: calId }), nmk('b2', D2, 'Bob', 'F', { cal: calId }), nmk('b3', D2, 'Cy', 'F', { cal: calId }), nmk('b4', D2, 'Di', 'S', { cal: calId }), nmk('b5', D2, 'Ed', 'S', { cal: calId }), nmk('b6', D2, 'Flo', 'S', { cal: calId }));
+    E2.push(nmk('c1', D3, 'Gus', 'W', { cal: calId }), nmk('c2', D3, 'Hal', 'W', { cal: calId, status: 'taken' }));
+  });
+  t('every duty date always shows exactly three rows, blank rows are open spots', () => { const c = cellOf('2027-05-22'); assert.strictEqual($$(c, '.nr').length, 3); assert.strictEqual($$(c, '.nm:not(.empty)').length, 0); });
+  t('my own entry reads "Me" in navy and a Whole 24 sits alone on a full-width row', () => {
+    const c = cellOf(D1); const w1 = $$(c, '.nr.w .nm'); assert.deepStrictEqual(w1.map((x) => x.textContent), ['Me']); assert.ok(w1[0].classList.contains('me'));
+  });
+  t('a Second 12 name sits on the RIGHT with the left blank; First 12 would sit left', () => {
+    const c = cellOf(D1); const sp = $$(c, '.nr.s .nm'); assert.strictEqual(sp.length, 2); assert.strictEqual(sp[0].textContent, ''); assert.strictEqual(sp[1].textContent, 'Lee'); assert.ok(sp[1].classList.contains('hs'));
+    assert.strictEqual($$(c, '.nr').length, 3);
+  });
+  t('full day: six names fit in three rows, First 12 left and Second 12 right, red outline', () => {
+    const c = cellOf(D2); assert.ok(c.classList.contains('fullh')); const rows = $$(c, '.nr.s');
+    assert.strictEqual(rows.length, 3); assert.deepStrictEqual(rows.map((r) => $$(r, '.nm').map((x) => x.textContent).join('|')), ['Ann|Di', 'Bob|Ed', 'Cy|Flo']);
+  });
+  t('taken entries are not shown in the rows (they count nowhere)', () => {
+    const c = cellOf(D3); assert.deepStrictEqual($$(c, '.nm:not(.empty)').map((x) => x.textContent), ['Gus']); assert.strictEqual($$(c, '.nr').length, 3);
+  });
+  t('a tentative entry of mine is marked dashed', () => { N.w.__SLP.mutate(() => { N.S().entries.find((e) => e.id === 'a1').status = 'tentative'; }); const c = cellOf(D1); assert.ok($(c, '.nm.me').classList.contains('tent')); });
+  t('names are drawn as text only (no HTML injection through a name)', () => {
+    N.w.__SLP.mutate(() => { N.S().entries.push(nmk('x1', '2027-08-01', '<img src=x onerror=alert(1)>', 'W', { cal: N.S().settings.calendars.find((c) => N.w.Engine.calWorks('2027-08-01', c, N.S())) ? calId : calId })); });
+    const c = cellOf('2027-08-01'); if (c) assert.ok(!c.querySelector('img'));
+  });
+  t('year view shows the same name rows and tapping still opens the day', () => {
+    N.ui.year = 2027; N.ui.mode = 'year'; N.w.__SLP.go('calendar'); N.w.__SLP.render();
+    const c = $$($(N.d, '#ym-6'), '.cell').find((e) => e.getAttribute('aria-label').includes('June 6')); assert.strictEqual($$(c, '.nr.s').length, 3); c.click(); assert.ok($(N.d, '.sheet'));
+  });
+  t('no console errors in name rows', () => assert.deepStrictEqual(N.errors, []));
+}
+
 console.log('BACKUP REMINDER');
 {
   const B = boot();
@@ -460,7 +500,8 @@ t('year view: 12 full-size months with dots showing taken spots, and month chips
   assert.strictEqual($$(Y.d, '.ymonth').length, 12); assert.strictEqual($$(Y.d, '.jump .chip').length, 12);
   const nov = $(Y.d, '#ym-11');
   const cell = $$(nov, '.cell').find((c) => c.getAttribute('aria-label').includes('November 9'));
-  assert.strictEqual($$(cell, '.dr')[0].querySelectorAll('i.f').length, 2); assert.strictEqual($$(cell, '.dr')[1].querySelectorAll('i.f').length, 1);
+  const rows = $$(cell, '.nr'); assert.strictEqual(rows.length, 3, 'always three rows');
+  assert.deepStrictEqual($$(cell, '.nr.w .nm').map((x) => x.textContent), ['Sam']); const sp = $$(cell, '.nr.s'); assert.strictEqual(sp.length, 1); assert.deepStrictEqual($$(sp[0], '.nm').map((x) => x.textContent), ['Lee', '']); assert.strictEqual($$(cell, '.nr.e').length, 1);
   const may = $$($(Y.d, '#ym-5'), '.cell').find((c) => c.getAttribute('aria-label').includes('May 19'));
   assert.ok(may.querySelector('.bd'), 'my badge shows in year view');
   cell.click(); assert.ok($(Y.d, '.sheet'), 'tapping a day in year view opens it');

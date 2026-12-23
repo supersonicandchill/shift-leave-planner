@@ -112,7 +112,7 @@ label.f > span { display: block; font-size: 13px; color: var(--mut); margin-bott
 .pill.submitted { border-color: var(--navy); background: var(--navy); color: var(--cream); }
 .pill.approved { background: var(--navy); color: var(--cream); }
 .year { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
-@media (min-width: 700px) { .year { grid-template-columns: repeat(4, 1fr); } .cell { min-height: 72px; } }
+@media (min-width: 700px) { .year { grid-template-columns: repeat(4, 1fr); } }
 .mini { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 6px; }
 .mini h4 { margin: 0 0 4px; font-size: 13px; text-align: center; cursor: pointer; }
 .mini .dow div { font-size: 9px; }
@@ -176,12 +176,15 @@ code.k { background: var(--panel2); padding: 1px 6px; border-radius: 5px; }
 .opt.on { border-color: var(--navy); background: var(--navy); color: var(--cream); }
 .opt:disabled { opacity: .32; text-decoration: line-through; cursor: not-allowed; }
 .opt.u1.on { border-color: var(--u1); background: var(--u1t); color: var(--ink); } .opt.u2.on { border-color: var(--u2); background: var(--u2t); color: var(--ink); } .opt.u3.on { border-color: var(--u3); background: var(--u3t); color: var(--ink); }
-.dots { position: absolute; left: 3px; bottom: 3px; display: flex; flex-direction: column; gap: 2px; }
-.dr { display: flex; gap: 2px; }
-.dr i { width: 7px; height: 7px; border-radius: 50%; border: 1px solid rgba(43,58,82,.7); display: block; }
-.dr i.f { background: var(--navy); }
-.dr.full i { border-color: var(--bad); } .dr.full i.f { background: var(--bad); }
-.cell .u { max-width: 70%; text-align: right; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 10px; }
+.names { display: flex; flex-direction: column; gap: 2px; margin-top: 2px; }
+.nr { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; height: 13px; }
+.nr.w, .nr.e { grid-template-columns: 1fr; }
+.nm { display: block; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 9.5px; letter-spacing: -.1px; line-height: 13px; font-weight: 700; color: var(--ink); background: var(--white); border: 1px solid var(--line); border-radius: 3px; padding: 0 1px; }
+.nm.hf, .nm.hs { font-size: 9px; letter-spacing: 0; padding: 0; text-overflow: clip; text-align: center; } .nm.hf { border-radius: 3px 0 0 3px; } .nm.hs { border-radius: 0 3px 3px 0; }
+.nm.me { background: var(--navy); border-color: var(--navy); color: var(--cream); }
+.nm.tent { border-style: dashed; border-color: var(--amber); }
+.nm.empty { background: transparent; border: 0; border-bottom: 1px dashed var(--line); border-radius: 0; }
+.cell .u { text-align: right; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .cell.fullh { box-shadow: 0 0 0 2px var(--bad) inset; }
 .cell.mine.fullh { box-shadow: 0 0 0 2px var(--bad) inset, 0 0 0 4px var(--navy) inset; }
 .mini .cell.fullh { box-shadow: 0 0 0 1.5px var(--bad) inset; }
@@ -252,8 +255,11 @@ code.k { background: var(--panel2); padding: 1px 6px; border-radius: 5px; }
 .ymonth h4 small { font-weight: 400; opacity: .7; font-size: 12px; }
 .jump { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 8px; -webkit-overflow-scrolling: touch; }
 .jump .chip { flex: 0 0 auto; min-width: 46px; text-align: center; border-style: solid; border-color: var(--navy); color: var(--navy); text-decoration: none; }
-.cell .dots ~ .badges { bottom: 24px; }
-.cell { min-height: 62px; }
+.cell { min-height: 84px; display: flex; flex-direction: column; padding: 3px 2px; }
+.cell .n { padding-left: 2px; }
+.cell .u { right: 2px; max-width: calc(100% - 21px); font-size: 8.5px; letter-spacing: -.2px; top: 3px; }
+.cell .badges { position: static; margin-top: auto; padding-top: 2px; }
+.cell.ov .badges { left: auto; margin-left: 30px; }
 
 /* one-step quick add on the day sheet */
 .qa { margin-top: 10px; }
@@ -269,3 +275,6 @@ code.k { background: var(--panel2); padding: 1px 6px; border-radius: 5px; }
 .qa { margin: 8px 0 10px; }
 .qa .opts.five .opt { font-size: 12px; padding: 9px 0; white-space: nowrap; }
 ::placeholder { color: var(--mut); opacity: 1; }
+
+/* wider screens (iPad, desktop): bigger names */
+@media (min-width: 700px) { .cell { min-height: 100px; } .cell .u { font-size: 11px; letter-spacing: 0; max-width: 70%; } .nr { height: 17px; } .nm { font-size: 12px; line-height: 17px; letter-spacing: 0; padding: 0 3px; } .nm.hf, .nm.hs { font-size: 11px; padding: 0 2px; text-overflow: ellipsis; text-align: left; } }

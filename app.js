@@ -131,10 +131,16 @@
 
   /* ---------- calendar cells ---------- */
   function dateEntries(date) { return byDate()[date] || []; }
-  function dotsFor(es, calId, date) {
-    const f = E.freeSpots(es, calId, date, spots()), n = spots();
-    const row = (used) => h('div', { class: 'dr' + (used >= n ? ' full' : '') }, Array.from({ length: n }, (_, i) => h('i', { class: i < used ? 'f' : '' })));
-    return h('div', { class: 'dots' }, row(n - f.F), row(n - f.S));
+  /* Three name rows per date. A Whole 24 name runs across the row; First 12 sits left, Second 12 right. Empty rows are open spots. */
+  function nameRows(es, calId, date) {
+    const n = spots(), u = E.spotUse(es, calId, date);
+    const whole = u.F.filter((e) => u.S.includes(e)), fo = u.F.filter((e) => !u.S.includes(e)), so = u.S.filter((e) => !u.F.includes(e));
+    const lab = (e) => e.who || 'Me';
+    const nm = (e, cls) => h('span', { class: 'nm ' + cls + (e.who ? '' : ' me') + (e.status === 'tentative' ? ' tent' : '') }, lab(e));
+    const rows = whole.map((e) => h('div', { class: 'nr w' }, nm(e, 'wh')));
+    for (let i = 0; i < Math.max(fo.length, so.length); i++) rows.push(h('div', { class: 'nr s' }, fo[i] ? nm(fo[i], 'hf') : h('span', { class: 'nm empty' }), so[i] ? nm(so[i], 'hs') : h('span', { class: 'nm empty' })));
+    while (rows.length < n) rows.push(h('div', { class: 'nr e' }, h('span', { class: 'nm empty' })));
+    return h('div', { class: 'names' }, rows);
   }
   function tap(date) {
     if (ui.range) {
@@ -160,7 +166,7 @@
     return h('div', { class: cls.join(' '), onclick: () => tap(date), role: 'button', 'aria-label': fmtDate(date) },
       h('span', { class: 'n' }, Number(date.slice(8))),
       cl.length ? h('span', { class: 'u' }, cl.map((c) => calTitle(c)).join('/')) : null,
-      cl.length ? dotsFor(es, cl[0], date) : null,
+      cl.length ? nameRows(es, cl[0], date) : null,
       h('div', { class: 'badges' }, mine.slice(0, 3).map((e) => h('span', { class: 'bd ' + (e.status || '') + (fm[e.id] ? ' bad' : '') }, T[e.type].short + (e.status === 'mine' ? '✓' : e.status === 'taken' ? '✗' : ''))), mine.length > 3 ? h('span', { class: 'bd' }, '+') : null));
   }
   function monthGrid(y, m, mini) {
@@ -196,7 +202,7 @@
         h('button', { class: 'btn sm', onclick: () => mutate(() => { for (const c of cals()) S.ui.filter[c.id] = true; S.ui.filter.leap = true; S.ui.filter.full = false; }) }, 'Show all dates'),
         h('button', { class: 'btn sm', onclick: () => mutate(() => { for (const c of cals()) S.ui.filter[c.id] = c.id === S.settings.myCal; S.ui.filter.leap = true; S.ui.filter.full = false; }) }, 'Only my calendar (' + calTitle(S.settings.myCal) + ')')),
       h('div', { class: 'showing' }, h('b', {}, 'Showing: '), sm.text, ' — ', sm.n + ' dates in ' + ui.year),
-      S.ui.tipDismissed ? null : h('div', { class: 'tip' }, 'Tap a chip to show or hide that calendar. The ? explains the dots and colors. ', h('button', { class: 'btn sm ghost', onclick: () => mutate(() => { S.ui.tipDismissed = true; }) }, 'Got it')));
+      S.ui.tipDismissed ? null : h('div', { class: 'tip' }, 'Tap a chip to show or hide that calendar. The ? explains the names and colors. ', h('button', { class: 'btn sm ghost', onclick: () => mutate(() => { S.ui.tipDismissed = true; }) }, 'Got it')));
   }
   function filterHowTo() {
     setSheet('How the calendar filters work', (b) => put(b, 
@@ -208,7 +214,7 @@
         h('li', {}, h('b', {}, 'Full days'), ' shows only dates where a First 12 or Second 12 already has all ', spots(), ' spots taken.')),
       h('p', {}, 'Hidden dates are blank, not removed, so dates never shift. Month shows one month; Year shows all twelve. The line under the chips says exactly what is showing and how many dates it covers.'),
       h('div', { class: 'legend' }, cals().map((c, i) => h('span', {}, h('i', { style: 'background:var(--u' + ((i % 3) + 1) + ')' }), c.title)), h('span', {}, h('i', { style: 'background:var(--leap)' }), 'Feb 29: not counted')),
-      h('p', { class: 'hint' }, 'The dots on each date: the top row is First 12, the bottom row is Second 12. One dot per taken spot. A red row means all spots are taken.')));
+      h('p', { class: 'hint' }, 'The three rows on each date are the three spots. A name across the whole row has Whole 24. When two names share a row, the left one has First 12 and the right one has Second 12. A blank row is an open spot, "Me" is you, and a red outline means a half is full.')));
   }
   function viewCalendar() {
     const y = ui.year, m = ui.month, mv = ui.mode === 'month';
