@@ -8,7 +8,7 @@
   const DOW3 = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   let S, ver = 0, cache = {}, storageOK = true, loadWarn = '', savedAt = '';
   const today = E.todayISO(), tp = E.parse(today);
-  const ui = { tab: 'home', year: tp.y, month: tp.m, mode: 'month', range: false, rangeStart: null, bank: 'vac', projDate: E.addDays(today, 30), ledgerOpen: false, open: {}, msg: {}, exp: { duty: true, calId: 'all', from: '2027-01-01', to: '2027-12-31', vacation: true, sick: true, edo: true, notes: false, others: false }, prn: { kind: 'cal', calId: 'c1', year: 2027, filled: true } };
+  const ui = { tab: 'home', year: tp.y, month: tp.m, mode: 'month', range: false, rangeStart: null, bank: 'vac', projDate: E.addDays(today, 30), ledgerOpen: false, open: {}, msg: {}, exp: { duty: true, calId: 'all', from: '2027-01-01', to: '2027-12-31', vacation: true, edo: true, notes: false, others: false }, prn: { kind: 'cal', calId: 'c1', year: 2027, filled: true } };
   let sheet = null, flash = '';
 
   /* ---------- tiny DOM helper (textContent only, so notes and names can never inject markup) ---------- */
@@ -87,29 +87,29 @@
     return cache.byDate;
   }
   function flagMap() {
-    if (!cache.flags) { const m = {}; for (const b of ['vac', 'sick']) for (const r of getL(b).events) if (r.kind === 'deduct' && (r.shortfall > 0 || r.early)) m[r.entry.id] = r; cache.flags = m; }
+    if (!cache.flags) { const m = {}; for (const b of ['vac']) for (const r of getL(b).events) if (r.kind === 'deduct' && (r.shortfall > 0 || r.early)) m[r.entry.id] = r; cache.flags = m; }
     return cache.flags;
   }
   function projStatement(bank, date) {
-    const name = bank === 'vac' ? 'vacation' : 'sick leave';
-    if (E.dayNum(date) < E.dayNum(S.settings.baselineDate)) return 'Your balances start on ' + fmtDate(S.settings.baselineDate, 'mid') + '. Nothing is projected before that date.';
-    return 'Based on your starting balance, accrued hours, and previously scheduled ' + name + ', your projected available ' + name + ' balance on ' + fmtDate(date, 'mid') + ' will be ' + fmtH(getL(bank).balanceOn(date)) + ' hours.';
+    const name = 'Vacation';
+    if (E.dayNum(date) < E.dayNum(S.settings.baselineDate)) return 'Balances start ' + fmtDate(S.settings.baselineDate, 'mid') + '.';
+    return name + ' on this date: ' + fmtH(getL(bank).balanceOn(date)) + ' h';
   }
   const stmtBox = (bank, date) => h('div', { class: 'stmt' + (E.dayNum(date) >= E.dayNum(S.settings.baselineDate) && getL(bank).balanceOn(date) < 0 ? ' neg' : '') }, projStatement(bank, date));
 
   /* ---------- shell ---------- */
-  const TABS = [['home', '⌂', 'Home'], ['calendar', '▦', 'Calendar'], ['leave', '⏱', 'Leave'], ['data', '⇪', 'Export'], ['settings', '⚙', 'Settings']];
+  const TABS = [['calendar', '▦', 'Calendar'], ['home', '⌂', 'Home'], ['leave', '⏱', 'Leave'], ['data', '⇪', 'Export'], ['settings', '⚙', 'Settings']];
   function render() {
     const root = document.getElementById('app');
     const prev = document.getElementById('content');
     const top = prev ? prev.scrollTop : 0;
     const body = { home: viewHome, calendar: viewCalendar, leave: viewLeave, data: viewData, settings: viewSettings, help: viewHelp }[ui.tab]();
-    root.replaceChildren(
+    root.replaceChildren(...[
       h('header', { class: 'bar' }, h('h1', {}, 'Shift & Leave Planner'), h('span', { class: 'saved' }, storageOK ? savedAt : '⚠ not saving'), h('button', { class: 'helpq', 'aria-label': 'How to use', onclick: () => go('help') }, '?')),
       bkDue() && bk.since >= bkSnooze && ui.tab !== 'help' ? h('div', { class: 'bkbar', role: 'status' }, h('span', {}, h('b', {}, 'Save a backup. '), bk.last ? bk.since + ' changes since your last one (' + bk.last + ').' : bk.since + ' changes and no backup yet.'), h('span', { class: 'row' }, h('button', { class: 'btn sm pri', onclick: backupNow }, 'Download backup'), h('button', { class: 'btn sm ghost', onclick: () => { bkSnooze = bk.since + 5; render(); } }, 'Later'))) : null,
       h('main', { id: 'content' }, body),
       h('nav', { class: 'tabs' }, TABS.map(([k, ic, lb]) => h('button', { class: ui.tab === k ? 'on' : '', onclick: () => go(k) }, h('span', { class: 'ic' }, ic), lb)))
-    );
+    ].filter(Boolean));
     const c = document.getElementById('content'); if (c) c.scrollTop = top;
     if (sheet) redrawSheet();
   }
@@ -229,7 +229,7 @@
       mv ? monthGrid(y, m, false) : h('div', {},
         h('div', { class: 'jump' }, MONTHS.map((nm, i) => h('button', { class: 'chip', onclick: () => { const el = document.getElementById('ym-' + (i + 1)); if (el) el.scrollIntoView({ block: 'start' }); } }, nm.slice(0, 3)))),
         h('div', { class: 'year' }, MONTHS.map((nm, i) => h('section', { class: 'ymonth', id: 'ym-' + (i + 1) }, h('h4', { onclick: () => { ui.mode = 'month'; ui.month = i + 1; render(); } }, nm + ' ' + y, h('small', {}, '  open month ›')), monthGrid(y, i + 1, false))))),
-      h('p', { class: 'hint' }, 'Badges (yours only): V vacation, S sick, P personal, E EDO, O other, N note. Dashed = tentative, solid white ✓ = mine. Red outline = not enough hours earned yet.'));
+      h('p', { class: 'hint' }, 'Badges (yours only): V vacation, P personal, E EDO, O other, N note. Dashed = tentative, solid white ✓ = mine. Red outline = not enough hours earned yet.'));
   }
 
   /* ---------- Day sheet ---------- */
@@ -258,8 +258,8 @@
     return h('div', { class: 'halves' }, col('F', 'First 12'), col('S', 'Second 12'));
   }
   /* ---------- One-step quick add (day sheet): name + Whole/First/Second + Enter ---------- */
-  const QA_TYPES = ['vacation', 'edo', 'sick', 'personal', 'other'];
-  const QA_LABEL = { vacation: 'Vacation', edo: 'EDO', sick: 'Sick', personal: 'Personal', other: 'Other' };
+  const QA_TYPES = ['vacation', 'edo', 'personal', 'other'];
+  const QA_LABEL = { vacation: 'Vacation', edo: 'EDO', personal: 'Personal', other: 'Other' };
   const qaPref = { half: 'W', type: 'vacation' }; // session only: always starts on Whole 24 / Vacation
   let qaInput = null, qaDraft = '', qaKey = '';
   function quickAdd(date, calId) {
@@ -319,7 +319,7 @@
     if (notes.length) put(b, h('h3', {}, 'Notes and adjustments'), notes.map((e) => entryRow(e)));
     put(b, h('div', { class: 'row', style: 'margin:8px 0' }, h('button', { class: 'btn sm', onclick: () => showForm({ date, cal: '', back: 'day', type: 'note' }) }, '+ Add a note')));
     if (!leap) put(b, overrideControl(date));
-    if (E.dayNum(date) >= E.dayNum(S.settings.baselineDate)) put(b, stmtBox('vac', date), stmtBox('sick', date));
+    if (E.dayNum(date) >= E.dayNum(S.settings.baselineDate)) put(b, stmtBox('vac', date));
     if (qaInput && qaInput.isConnected) qaInput.focus();
   }
   function overrideControl(date) {
@@ -331,7 +331,7 @@
   }
 
   /* ---------- Quick entry ---------- */
-  const FORM_TYPES = ['vacation', 'edo', 'sick', 'personal', 'other', 'note'];
+  const FORM_TYPES = ['vacation', 'edo', 'personal', 'other', 'note'];
   function showForm(o) {
     const e = o.entry || null, last = S.ui.last;
     const type = e ? e.type : (o.type || (FORM_TYPES.includes(last.type) ? last.type : 'vacation'));
@@ -502,14 +502,14 @@
   }
   function projectorCard() {
     const dIn = h('input', { type: 'date', value: ui.projDate, onchange: (ev) => { if (E.validDate(ev.target.value)) { ui.projDate = ev.target.value; render(); } } });
-    return h('div', { class: 'card' }, h('h2', {}, 'Balance on any date'), h('label', { class: 'f' }, h('span', {}, 'Pick a date'), dIn), stmtBox('vac', ui.projDate), stmtBox('sick', ui.projDate));
+    return h('div', { class: 'card' }, h('h2', {}, 'Balance on any date'), h('label', { class: 'f' }, h('span', {}, 'Pick a date'), dIn), stmtBox('vac', ui.projDate));
   }
   function edoBoxes(year, interactive) {
     return h('div', { class: 'eboxes' }, E.edoByMonth(S.entries, year).map((x) => h('div', { class: 'ebox' + (x.entries.length ? ' on' : ''), role: interactive ? 'button' : null, onclick: interactive ? () => { ui.tab = 'calendar'; ui.mode = 'month'; ui.year = year; ui.month = x.month; render(); } : null },
       h('b', {}, MONTHS[x.month - 1].slice(0, 3)), x.entries.length ? h('div', { class: 'ed' }, x.entries.map((e) => Number(e.date.slice(8))).join(', ')) : h('div', { class: 'ed none' }, '—'))));
   }
   function viewHome() {
-    const y = ui.year, V = getL('vac'), K = getL('sick'), vs = V.stats(y), ks = K.stats(y), my = S.settings.myCal;
+    const y = ui.year, V = getL('vac'), vs = V.stats(y), my = S.settings.myCal;
     const unconf = Object.keys(S.settings.confirmed).filter((k) => !S.settings.confirmed[k]);
     const nextV = S.entries.filter((e) => !e.who && (e.type === 'vacation' || e.type === 'personal') && E.isActive(e) && e.date >= today).sort((a, b) => a.date.localeCompare(b.date))[0];
     const tcl = E.dutyCals(today, S), nd = E.nextDutyDay(today, my, S), nd2 = nd ? E.nextDutyDay(E.addDays(nd, 1), my, S) : null;
@@ -525,9 +525,6 @@
         kv('Next scheduled vacation', nextV ? fmtDate(nextV.date, 'mid') + ' · ' + fmtH(nextV.hours) + ' h (' + nextV.status + ')' : 'None scheduled'),
         vs.removed ? h('div', { class: 'hint' }, 'Includes ' + fmtH(vs.removed) + ' h of excess over the carryover limit removed on Mar 31 (CBA §27.4).') : null,
         (() => { const ye = V.balanceOn(E.iso(y, 12, 31)), cap = S.settings.vac.carryCap; return cap > 0 && ye > cap ? h('div', { class: 'warn' }, 'Projected Dec 31 balance is ' + fmtH(ye) + ' h, ' + fmtH(ye - cap) + ' h over the ' + cap + ' h carryover limit. That excess must be used by Mar 31 or it is forfeited/converted (§27.4, §27.7).') : null; })()),
-      h('div', { class: 'card' }, h('h2', {}, 'Sick leave · ' + y),
-        h('div', { class: 'big' }, fmtH(K.balanceOn(today)) + ' h'), h('div', { class: 'hint' }, 'available today'),
-        kv('Accrued this year', fmtH(ks.accrued) + ' h'), kv('Scheduled sick leave', fmtH(ks.scheduled) + ' h'), ks.other ? kv('Other deductions', fmtH(ks.other) + ' h') : null, kv('Projected year-end', fmtH(ks.yearEnd) + ' h')),
       projectorCard(),
       h('div', { class: 'card' }, h('h2', {}, 'Schedule'),
         kv('On duty today', tcl.length ? tcl.map(calTitle).join(', ') : (E.isFeb29(today) ? 'Feb 29 (not counted)' : 'None')),
@@ -559,11 +556,11 @@
     return 'Balance set manually';
   }
   function viewLeave() {
-    const bank = ui.bank, L = getL(bank), y = ui.year, st = L.stats(y), nm = bank === 'vac' ? 'Vacation' : 'Sick leave';
+    const bank = 'vac', L = getL(bank), y = ui.year, st = L.stats(y), nm = 'Vacation';
     const rows = L.events.filter((r) => E.parse(r.date).y === y && (r.kind === 'accrual' || r.kind === 'deduct' || r.removed || r.manual));
     const list = S.entries.filter((e) => !e.who && T[e.type].bank === bank && E.parse(e.date).y === y).sort((a, b) => a.date.localeCompare(b.date));
     return h('div', {},
-      h('div', { class: 'row sp' }, h('div', { class: 'seg' }, h('button', { class: bank === 'vac' ? 'on' : '', onclick: () => { ui.bank = 'vac'; render(); } }, 'Vacation'), h('button', { class: bank === 'sick' ? 'on' : '', onclick: () => { ui.bank = 'sick'; render(); } }, 'Sick')),
+      h('div', { class: 'row sp' }, h('h2', { style: 'margin:0' }, 'Vacation'),
         h('div', { class: 'row' }, h('button', { class: 'btn', onclick: () => { ui.year--; render(); } }, '‹'), h('b', {}, y), h('button', { class: 'btn', onclick: () => { ui.year++; render(); } }, '›'))),
       h('div', { style: 'margin-top:10px' }, planCard(y)),
       h('div', { class: 'card' }, h('h2', {}, nm + ' · ' + y),
@@ -650,7 +647,7 @@
         dateField('Balances below are as of the start of this date', s.baselineDate, (x) => { s.baselineDate = x; }, 'Usually Jan 1. Accruals that finished before this date are assumed to be in your balance already.'),
         confirmBox('payperiod', 'My pay-period dates and timing are correct')),
       acc('vac', 'Vacation (CBA Art. 27)',
-        h('label', { class: 'f' }, h('span', {}, 'Schedule type (affects the CBA rates offered)'), h('select', { onchange: (ev) => mutate(() => { s.scheduleType = ev.target.value; const t = E.VAC_TIERS.find((x) => x.id === v.tier); if (t) v.rates[0].rate = t[s.scheduleType]; s.sick.rates[0].rate = E.SICK_RATES[s.scheduleType]; }) }, h('option', { value: 'shift', selected: s.scheduleType === 'shift' }, 'Shift (24/48) personnel'), h('option', { value: 'h40', selected: s.scheduleType === 'h40' }, '40-hour personnel'))),
+        h('label', { class: 'f' }, h('span', {}, 'Schedule type (affects the CBA rates offered)'), h('select', { onchange: (ev) => mutate(() => { s.scheduleType = ev.target.value; const t = E.VAC_TIERS.find((x) => x.id === v.tier); if (t) v.rates[0].rate = t[s.scheduleType]; }) }, h('option', { value: 'shift', selected: s.scheduleType === 'shift' }, 'Shift (24/48) personnel'), h('option', { value: 'h40', selected: s.scheduleType === 'h40' }, '40-hour personnel'))),
         h('label', { class: 'f' }, h('span', {}, 'Years-of-service tier (fills the first rate row; you can still edit it)'), tierSel),
         v.tier === 't0' ? h('div', { class: 'hint' }, 'Under one year: hours accrue but cannot be taken until one year of service. Set the first usable date below.') : null,
         dateField('First usable vacation date (optional)', v.firstUse, (x) => { v.firstUse = x; }, 'Vacation scheduled before this date is flagged. Leave blank if it does not apply.', true),
@@ -662,10 +659,6 @@
         v.convertExcess ? numField('Conversion limit (hours)', v.convertLimit, (x) => { v.convertLimit = x; }, { min: 0, hint: '§27.7: 72 h if your rate is 6.46 or less per period; 120 h if 8.30 or more.' }) : null,
         overridesEditor('vac'),
         confirmBox('vacRate', 'My vacation tier and rate are correct'), confirmBox('balances', 'My starting balances are correct')),
-      acc('sick', 'Sick leave (CBA Art. 28)',
-        payRows('sick'),
-        numField('Starting sick balance (hours)', s.sick.balance, (x) => { s.sick.balance = x; }),
-        overridesEditor('sick')),
       namesSettings());
   }
 
@@ -683,7 +676,7 @@
       for (const c of cals()) if (x.calId === 'all' || x.calId === c.id) items.push(...E.dutyEvents(S, c.id, x.from, x.to));
     }
     const types = [];
-    if (x.vacation) types.push('vacation', 'personal'); if (x.sick) types.push('sick'); if (x.edo) types.push('edo'); if (x.notes) types.push('note', 'other');
+    if (x.vacation) types.push('vacation', 'personal'); if (x.edo) types.push('edo'); if (x.notes) types.push('note', 'other');
     items.push(...E.entryEvents(S.entries.filter((e) => (e.who ? x.others && E.isSpot(e.type) : types.includes(e.type))), S));
     if (!items.length) { toast('Nothing to export for that selection'); return; }
     download('shift-leave-planner-' + today + '.ics', 'text/calendar', E.buildICS(items, { name: 'Shift & Leave Planner' }));
@@ -710,7 +703,7 @@
         cbx('Duty days (date range)', 'duty'),
         x.duty ? h('div', {}, h('label', { class: 'f' }, h('span', {}, 'Which calendar'), h('select', { onchange: (ev) => { x.calId = ev.target.value; } }, h('option', { value: 'all', selected: x.calId === 'all' }, 'All calendars'), cals().map((c) => h('option', { value: c.id, selected: x.calId === c.id }, c.title)))),
           h('div', { class: 'row' }, h('div', { class: 'grow' }, h('label', { class: 'f' }, h('span', {}, 'From'), h('input', { type: 'date', value: x.from, onchange: (ev) => { x.from = ev.target.value; } }))), h('div', { class: 'grow' }, h('label', { class: 'f' }, h('span', {}, 'To'), h('input', { type: 'date', value: x.to, onchange: (ev) => { x.to = ev.target.value; } }))))) : null,
-        cbx('My vacation and personal leave', 'vacation'), cbx('My sick leave', 'sick'), cbx('My EDOs', 'edo'), cbx('My notes and other time off', 'notes'), cbx('Everyone else\'s time off (with names)', 'others'),
+        cbx('My vacation and personal leave', 'vacation'), cbx('My EDOs', 'edo'), cbx('My notes and other time off', 'notes'), cbx('Everyone else\'s time off (with names)', 'others'),
         h('button', { class: 'btn pri', style: 'width:100%;margin-top:8px', onclick: exportICS }, 'Export selected')),
       h('div', { class: 'card' }, h('h2', {}, 'Print'),
         h('label', { class: 'f' }, h('span', {}, 'What to print'), h('select', { onchange: (ev) => { p.kind = ev.target.value; render(); } }, [['cal', 'Calendar sheet (like your paper sheet)'], ['year', 'Annual overview (all calendars)'], ['edo', 'EDO breakouts'], ['vac', 'My vacation selections'], ['proj', 'Leave balance projections']].map(([k, l]) => h('option', { value: k, selected: p.kind === k }, l)))),
@@ -770,7 +763,7 @@
       landscape = true;
       out.push(h('div', { class: 'p-title' }, calTitle(p.calId) + ' · ' + y + (filled ? '' : ' · blank')));
       out.push(pCalSheet(p.calId, y, filled));
-      out.push(h('div', { class: 'p-key' }, 'Three spots per half. A Whole 24 name goes in the same slot in both halves. Boxed name = me. Letter after a name: V vacation, S sick, P personal, E EDO, O other.'));
+      out.push(h('div', { class: 'p-key' }, 'Three spots per half. A Whole 24 name goes in the same slot in both halves. Boxed name = me. Letter after a name: V vacation, P personal, E EDO, O other.'));
     } else if (p.kind === 'year') {
       landscape = true;
       out.push(h('div', { class: 'p-title' }, y + ' Annual Overview'));
@@ -788,9 +781,9 @@
       if (!l.length) out.push(h('p', {}, 'No vacation scheduled.'));
     } else {
       out.push(h('div', { class: 'p-title' }, y + ' Leave Balance Projection'));
-      for (const bank of ['vac', 'sick']) {
+      for (const bank of ['vac']) {
         const L = getL(bank), st = L.stats(y);
-        out.push(h('p', {}, h('b', {}, bank === 'vac' ? 'Vacation' : 'Sick leave'), ': start ' + fmtH(st.startBal) + ' h, accrued ' + fmtH(st.accrued) + ' h, scheduled ' + fmtH(st.scheduled) + ' h' + (st.other ? ', other ' + fmtH(st.other) + ' h' : '') + ', year-end ' + fmtH(st.yearEnd) + ' h, lowest ' + fmtH(st.lowest) + ' h (' + fmtDate(st.lowestDate, 'short') + ')'));
+        out.push(h('p', {}, h('b', {}, 'Vacation'), ': start ' + fmtH(st.startBal) + ' h, accrued ' + fmtH(st.accrued) + ' h, scheduled ' + fmtH(st.scheduled) + ' h' + (st.other ? ', other ' + fmtH(st.other) + ' h' : '') + ', year-end ' + fmtH(st.yearEnd) + ' h, lowest ' + fmtH(st.lowest) + ' h (' + fmtDate(st.lowestDate, 'short') + ')'));
         const rows = L.events.filter((r) => E.parse(r.date).y === y && (r.kind === 'deduct' || r.removed || r.kind === 'accrual'));
         out.push(h('table', { class: 'p-t' }, h('thead', {}, h('tr', {}, h('th', {}, 'Date'), h('th', {}, 'Event'), h('th', { class: 'r' }, '± h'), h('th', { class: 'r' }, 'Balance'))), h('tbody', {}, rows.map((r) => h('tr', {}, h('td', {}, fmtDate(r.date, 'short')), h('td', {}, describe(r) + (r.shortfall > 0 ? ' (SHORT)' : '')), h('td', { class: 'r' }, r.kind === 'accrual' ? '+' + fmtH(r.hours) : r.kind === 'deduct' ? '-' + fmtH(r.hours) : r.removed ? '-' + fmtH(r.removed) : ''), h('td', { class: 'r' }, fmtH(r.after)))))));
       }
@@ -803,13 +796,13 @@
 
   /* ---------- Help ---------- */
   const HELP = [
-    ['Start here: 4 steps', ['1. Settings → Calendars: give each calendar a title (1 Unit, 2 Unit, 3 Unit, or anything) and its start date. Pick which one is yours. Tick the confirm box once the "next duty days" match your real schedule.', '2. Settings → Pay periods, Vacation, Sick: enter any one real pay-period start date, your tier or rate, and your starting balances. Tick each confirm box.', '3. Calendar: tap a date, pick what / who / when, tap Save. That is the whole entry.', '4. Export tab → Download backup, now and after big changes. A dated backup is also your saved copy of a plan.']],
-    ['Adding time off: what / who / when', ['Tap a date, then + Add under the calendar. Three rows of big buttons: WHAT (Vacation, EDO, Sick, Personal, Other, Note), WHO (Me, or a name), WHEN (First 12, Second 12, Whole 24).', 'It opens on your last choices, so five vacation days in a row is: tap date, tap Save.', 'Other people: tap a name chip, or + New name and type it. New names are saved and appear as chips next time. Fix spellings in Settings → Names.', 'Your own entries count against your leave balance. Other people\'s entries never do.', 'More: switch Tentative / Mine, type custom hours, move the date, add a note. Tap the status tag on any of your entries to flip it.', 'Every save has an Undo button for a few seconds.']],
+    ['Start here: 4 steps', ['1. Settings → Calendars: give each calendar a title (1 Unit, 2 Unit, 3 Unit, or anything) and its start date. Pick which one is yours. Tick the confirm box once the "next duty days" match your real schedule.', '2. Settings → Pay periods and Vacation: enter any one real pay-period start date, your tier or rate, and your starting balances. Tick each confirm box.', '3. Calendar: tap a date, pick what / who / when, tap Save. That is the whole entry.', '4. Export tab → Download backup, now and after big changes. A dated backup is also your saved copy of a plan.']],
+    ['Adding time off: what / who / when', ['Tap a date, then + Add under the calendar. Three rows of big buttons: WHAT (Vacation, EDO, Personal, Other, Note), WHO (Me, or a name), WHEN (First 12, Second 12, Whole 24).', 'It opens on your last choices, so five vacation days in a row is: tap date, tap Save.', 'Other people: tap a name chip, or + New name and type it. New names are saved and appear as chips next time. Fix spellings in Settings → Names.', 'Your own entries count against your leave balance. Other people\'s entries never do.', 'More: switch Tentative / Mine, type custom hours, move the date, add a note. Tap the status tag on any of your entries to flip it.', 'Every save has an Undo button for a few seconds.']],
     ['The three-spots rule', ['Each date has First 12 and Second 12. Each half has 3 spots. Whole 24 uses a spot in both halves; First 12 or Second 12 uses one spot in that half. So a date can hold up to six names, for example two Whole plus one First 12 leaves one Second 12 spot.', 'The dots on each date show it: top row First 12, bottom row Second 12, red when all 3 are taken. Full or already-booked choices are greyed out before you can pick them. Your own entry counts as one of the three.', 'The same person cannot be off twice in the same half of a date.']],
     ['Calendar and filters', ['Each calendar works every 3rd day from its start date. Feb 29 is shown but not counted: no calendar works it, and the cycle picks up on March 1 as if it did not exist.', 'The chips above the calendar are switches. Tap a calendar to show or hide its dates. Hidden dates go blank but stay in place. Show all dates turns everything back on; Only my calendar shows just yours.', 'My entries keeps any date where you have something visible even if its calendar is hidden. Full days shows only dates where a half has all 3 spots taken.', 'Month shows one month; Year shows all twelve. The "Showing" line says what you are seeing and how many dates.', 'Select range: tap the first and last date, then choose what/who/when once. It fills every duty day of that calendar in between and tells you which dates it skipped because they were full.']],
-    ['Reading the projections', ['Tap any date to see: "Based on your starting balance, accrued hours, and previously scheduled vacation, your projected available vacation balance on [date] will be [N] hours." It counts only hours already earned by that date, minus leave scheduled on or before it.', 'A red outline or "Short by" warning means you will not have earned enough hours by that date, even if you will earn them later. Deleting an entry gives the hours back and every later date is recalculated.', 'Hours become available after the pay period ends by default. The Leave tab and Settings have a toggle to compare with start-of-period.']],
+    ['Reading the projections', ['Tap any date to see your vacation balance that day, for example "Vacation Fri, May 7, 2027: 225.96 h". It counts only hours already earned by that date, minus leave scheduled on or before it.', 'A red outline or "Short by" warning means you will not have earned enough hours by that date, even if you will earn them later. Deleting an entry gives the hours back and every later date is recalculated.', 'Hours become available after the pay period ends by default. The Leave tab and Settings have a toggle to compare with start-of-period.']],
     ['EDO breakouts', ['The Home screen shows 12 boxes, one per calendar month. A box fills in when you have an EDO in that month and lists the dates. Delete the EDO and it empties. Nothing is counted or limited; how many you may take is up to you.']],
-    ['Export, print, backup', ['Export tab: build an .ics file for duty days (pick the calendar and dates), your vacation, sick, EDOs, notes, and optionally everyone\'s time off with names. Open it and Apple Calendar or Google Calendar offers to add the events.', 'Print: a calendar sheet laid out like your paper sheet (each duty date with First 12 and Second 12 name lines), the annual overview, EDO breakouts, your vacation selections, or balance projections. Choose Filled in or Blank. Blank sheets are for writing in by hand.', 'Backup/restore uses a JSON file. Restore checks the file first and changes nothing if it is invalid. Reset asks twice.']],
+    ['Export, print, backup', ['Export tab: build an .ics file for duty days (pick the calendar and dates), your vacation, EDOs, notes, and optionally everyone\'s time off with names. Open it and Apple Calendar or Google Calendar offers to add the events.', 'Print: a calendar sheet laid out like your paper sheet (each duty date with First 12 and Second 12 name lines), the annual overview, EDO breakouts, your vacation selections, or balance projections. Choose Filled in or Blank. Blank sheets are for writing in by hand.', 'Backup/restore uses a JSON file. Restore checks the file first and changes nothing if it is invalid. Reset asks twice.']],
     ['What the CBA says (and what it does not)', ['Vacation per pay period (shift personnel), §27.1: under 1 yr 4.62, 1–<5 yrs 4.62, 5–<10 yrs 6.46, 10–<15 yrs 8.30, 15–<20 yrs 10.15, 20–<25 yrs 12.00, 25+ yrs 13.84. Under one year it accrues but cannot be taken until one year of service.', 'Carryover §27.4: 264 h. Excess over 264 at Dec 31 carries but must be used by Mar 31, or is forfeited/converted (§27.7: up to 72 h if rate ≤ 6.46, up to 120 h if ≥ 8.30). Personal leave §27.8: up to 24 h from the vacation bank each year.', 'Not stated in the CBA, so you set it: the pay-period calendar; whether accrual posts at the start or end of a period; that the excess over 264 is used first.']]
   ];
   function viewHelp() {

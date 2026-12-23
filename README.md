@@ -23,7 +23,7 @@ Open index.html in a browser (no build step).
 - Pay-period calendar and whether accrual posts at period start or end (toggle in Settings; default end).
 - Excess over the 264 h carryover is used first, then forfeited/converted Mar 31.
 - Feb 29 is treated as not existing for rotation (CBA Art. 24 only describes the 8-day cycle).
-- A person can't hold overlapping halves of one date (this also blocks sick + vacation in the same half).
+- A person can't hold overlapping halves of one date (this also blocks two kinds of time off in the same half).
 
 ## Known limits
 - ICS output follows RFC 5545 but was not tested in Apple/Google Calendar here.

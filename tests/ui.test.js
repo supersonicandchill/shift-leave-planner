@@ -143,9 +143,9 @@ t('range select fills only the chosen calendar\'s duty days and skips full dates
   const lab = (n) => new w.Date(Date.UTC(2027, 3, n)).toLocaleDateString('en-US', { timeZone: 'UTC', weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
   $$(d, '.cell').find((e) => e.getAttribute('aria-label') === lab(1)).click();
   $$(d, '.cell').find((e) => e.getAttribute('aria-label') === lab(10)).click();
-  byText(d, '.opt', 'Sick').click(); byText(d, '.opt', 'Whole 24').click();
+  byText(d, '.opt', 'Personal').click(); byText(d, '.opt', 'Whole 24').click();
   byText(d, '.sheet button', 'Save').click();
-  const sick = A.S().entries.filter((e) => e.type === 'sick' && e.date.startsWith('2027-04'));
+  const sick = A.S().entries.filter((e) => e.type === 'personal' && e.date.startsWith('2027-04'));
   const expected = w.Engine.expandRange('2027-04-01', '2027-04-10', A.S(), 'c1');
   assert.strictEqual(J(sick.map((e) => e.date)), J(expected));
   assert.ok(sick.every((e) => e.hours === 24 && e.half === 'W'));
@@ -230,7 +230,7 @@ t('print: year overview, EDO breakouts (blank + filled), vacation, projections a
   assert.deepStrictEqual(A.errors, []);
 });
 t('ICS export builds a valid file including names for other people when asked', () => {
-  w.__SLP.go('data'); A.ui.exp = { duty: true, calId: 'c1', from: '2027-01-01', to: '2027-01-31', vacation: true, sick: true, edo: true, notes: false, others: true };
+  w.__SLP.go('data'); A.ui.exp = { duty: true, calId: 'c1', from: '2027-01-01', to: '2027-01-31', vacation: true, edo: true, notes: false, others: true };
   w.__SLP.exportICS();
   assert.ok(w.__downloaded.endsWith('.ics'));
 });
@@ -320,6 +320,44 @@ console.log('QUICK ADD (day sheet)');
   t('no console errors in quick add', () => assert.deepStrictEqual(Q.errors, []));
 }
 
+
+console.log('NO SICK LEAVE, TAB ORDER');
+{
+  const Q = boot(); const all = () => (Q.d.body || Q.d.documentElement).textContent;
+  t('Calendar is the first tab and Home the second', () => { const tabs = $$(Q.d, 'nav button, .tabs button, [role=tab]').map((b) => b.textContent.replace(/[^A-Za-z]/g, '')); const i = tabs.indexOf('Calendar'), j = tabs.indexOf('Home'); assert.ok(i >= 0 && j >= 0 && i < j, J(tabs)); assert.strictEqual(i, 0); });
+  t('no sick leave anywhere in any tab or sheet', () => {
+    for (const k of ['home', 'calendar', 'leave', 'data', 'settings']) { Q.w.__SLP.go(k); assert.ok(!/sick/i.test(all()), 'sick text on ' + k); }
+    Q.w.__SLP.go('settings'); for (const b of $$(Q.d, '.acc-h, .acc button, summary, h2, h3')) assert.ok(!/sick/i.test(b.textContent));
+    Q.w.__SLP.showDay('2027-05-19'); assert.ok(!/sick/i.test(all())); assert.ok(!byText(Q.d, '.opt', 'Sick'));
+    Q.w.__SLP.showForm({ date: '2027-05-19', cal: Q.S().settings.calendars[0].id, back: 'day', type: 'vacation' }); assert.ok(!/sick/i.test(all()));
+  });
+  t('Help text and print key have no sick leave', () => { Q.w.__SLP.go('help'); assert.ok(!/sick/i.test(all())); });
+  t('Leave tab has no Vacation/Sick switch and Home has no sick card', () => { Q.w.__SLP.go('leave'); assert.ok(!$(Q.d, '.seg')); Q.w.__SLP.go('home'); assert.ok(!$$(Q.d, '.card h2').some((h2) => /sick/i.test(h2.textContent))); });
+  t('no stray "null" or "undefined" text on any tab, with and without the backup banner', () => {
+    const stray = () => { const w = Q.d.createTreeWalker(Q.d.body, 4); const hits = []; let n; while ((n = w.nextNode())) if (/^\s*(null|undefined|NaN)\s*$/.test(n.textContent)) hits.push(n.parentElement.tagName + ':' + n.textContent); return hits; };
+    for (const k of ['home', 'calendar', 'leave', 'data', 'settings', 'help']) { Q.w.__SLP.go(k); assert.deepStrictEqual(stray(), [], 'stray text on ' + k); }
+    for (let i = 0; i < 6; i++) Q.w.__SLP.mutate(() => { Q.S().names.push('Q' + i); }); Q.w.__SLP.go('home'); assert.ok($(Q.d, '.bkbar')); assert.deepStrictEqual(stray(), []);
+  });
+  t('no console errors', () => assert.deepStrictEqual(Q.errors, []));
+}
+
+console.log('SHORT BALANCE LINE');
+{
+  const Z = boot();
+  t('day sheet shows ONE short vacation line and no sick line', () => {
+    Z.w.__SLP.showDay('2027-05-19'); const st = $$(Z.d, '.sheet .stmt');
+    assert.strictEqual(st.length, 1); assert.ok(/^Vacation on this date: -?[\d,.]+ h$/.test(st[0].textContent), st[0].textContent); assert.ok(!/sick/i.test(st[0].textContent));
+    assert.ok(!/Based on your|projected/.test($(Z.d, '.sheet').textContent));
+  });
+  t('Balance on any date card shows only the vacation line', () => {
+    Z.w.__SLP.go('leave'); const card = $$(Z.d, '.card').find((c) => /Balance on any date/.test(c.textContent)); assert.ok(card);
+    assert.strictEqual($$(card, '.stmt').length, 1); assert.ok(/^Vacation /.test($(card, '.stmt').textContent));
+  });
+  t('before the start date the line is short too', () => {
+    Z.w.__SLP.showDay('2026-01-02'); const st = $$(Z.d, '.sheet .stmt'); if (st.length) assert.ok(/^Balances start /.test(st[0].textContent), st[0].textContent);
+  });
+  t('no console errors', () => assert.deepStrictEqual(Z.errors, []));
+}
 
 console.log('NAME ROWS ON THE CALENDAR');
 {
